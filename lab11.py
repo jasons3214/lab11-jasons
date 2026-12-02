@@ -12,34 +12,59 @@ import socket
 
 async def gather_doubled(numbers):
     # Outline (write your plan here first):
-    #   ...
-    # TODO (Part 1, async): run one async task per number that returns n * 2, all
-    #   CONCURRENTLY with asyncio.gather, and return the results as a list in the same
-    #   order as `numbers`.
-    pass
+    # Needs to run each task at the same time. Need a loop that runs for each element
+    # in the list, each loop is an co-routine that will be passed to gather
+    # first store my co-routines, then run all with .gather() 
+    coroutines = []
+    for number in numbers:
+        async def coroutine(n):
+            return n * 2
+        
+        task = coroutine(number)
+        coroutines.append(task)
+
+    return await asyncio.gather(*coroutines)
 
 
 async def fastest(jobs):
-    # Outline:
-    #   ...
-    # TODO (Part 2, async): `jobs` is a list of (label, delay) pairs. Start them all
-    #   concurrently - each one just does `await asyncio.sleep(delay)` - and return the
-    #   label of the FIRST job to finish. (Hint: asyncio.as_completed.)
-    pass
+    # Outline: Similar to previous problem. Need to run these async but only return 
+    # the one that finishes first, which should be "b". Store all coroutines and factor in the delay,
+    # then loop through all coroutines, and whichever coroutine is first in .as_completed will end this
+    # function and only return the first element, the one that finished first.
+
+    coroutines = []
+    for job in jobs:
+        async def coroutine(job):
+            await asyncio.sleep(job[1])
+            return job[0]
+            
+        task = coroutine(job)
+        coroutines.append(task)
+
+    for completed in asyncio.as_completed(coroutines):
+        result = await completed
+        return result
+
 
 
 def echo_once(host, port, message):
-    # Outline:
-    #   ...
-    # TODO (Part 3, sockets): open a TCP socket and connect to (host, port). Send
-    #   `message` (encode it to bytes first), receive the server's reply, and return it
-    #   as a string. (Hint: socket.socket, .connect, .sendall, .recv, .decode.)
-    pass
+    # Outline: encode message to bytes with .encode()
+    # send to server, then use .recv to get it back
+
+    encoded_message = message.encode()
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.connect((host, port))
+        s.sendall(encoded_message)
+        decoded_message = s.recv(1024).decode()
+        return decoded_message
+
+
 
 
 def main():
     # Optional scratch space - try the async parts here, e.g.:
-    # print(asyncio.run(gather_doubled([1, 2, 3, 4])))   # [2, 4, 6, 8]
+    print(asyncio.run(fastest([("A", 0.06), ("B", 0.02), ("C", 0.04)])))
     pass
 
 
